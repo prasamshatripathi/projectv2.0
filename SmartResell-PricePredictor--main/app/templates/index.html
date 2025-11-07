@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartResell (Second-hand Mobile Phones) Price Estimator</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            padding: 30px;
+            background: linear-gradient(180deg, #eef2ff 0%, #fbfbff 100%);
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+            color: #1f2937;
+        }
+        .container {
+            background: linear-gradient(180deg, #ffffffcc 0%, #ffffffee 100%);
+            padding: 28px;
+            border-radius: 14px;
+            box-shadow: 0 10px 30px rgba(2,6,23,0.08);
+            margin-top: 24px;
+            max-width: 980px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .prediction-result {
+            margin-top: 22px;
+            padding: 28px;
+            background: linear-gradient(90deg,#eef2ff,#ffffff);
+            border-radius: 12px;
+            text-align: center;
+            border: 1px solid rgba(13,110,253,0.06);
+        }
+        .price {
+            font-size: 28px;
+            font-weight: 700;
+            color: #0d6efd;
+            letter-spacing: 0.2px;
+        }
+        .brand-logo {
+            max-height: 40px;
+            margin-right: 10px;
+        }
+        h1 {
+            color: #0b2545;
+            margin-bottom: 18px;
+            font-weight: 700;
+        }
+        .card-header-compact { display:flex; align-items:center; gap:12px; }
+        .muted { color: #6b7280; }
+        .form-card { padding:18px; border-radius:10px; border:1px solid rgba(15,23,42,0.04); }
+        .btn-primary { background: linear-gradient(90deg,#0d6efd,#4f46e5); border: none; }
+        .small-note { font-size: 0.9rem; color: #6b7280; }
+        .spinner-border-sm { width: 1rem; height: 1rem; }
+        .brand-input-wrap { position: relative; }
+        .brand-clear { position:absolute; right:8px; top:8px; background:transparent; border:none; color:#6b7280; }
+        /* result reveal animation */
+        .result-hidden { opacity: 0; transform: translateY(10px); transition: opacity 350ms ease, transform 350ms ease; }
+        .result-visible { opacity: 1; transform: translateY(0); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card-header-compact mb-3">
+            <img src="/static/logo.png" alt="Logo" style="height:48px; width:48px; object-fit:contain; border-radius:8px; background:#fff; box-shadow:0 4px 14px rgba(31,41,55,0.06);" onerror="this.style.display='none'">
+            <div>
+                <h1 class="mb-0">SmartResell Price Estimator</h1>
+                <div class="small-note">Type or pick a brand, then choose a model and other specs to get an estimated resale price.</div>
+            </div>
+        </div>
+
+    <form method="POST" id="estimatorForm" class="form-card">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="brand_name">Brand:</label>
+                        <div class="brand-input-wrap">
+                            <!-- Use an input + datalist so users can type brand names with suggestions -->
+                            <input list="brands_list" class="form-control" id="brand_name" name="brand_name" required autocomplete="off" placeholder="Type or pick a brand">
+                            <button type="button" class="brand-clear" title="Clear" aria-label="Clear" onclick="document.getElementById('brand_name').value=''; populateModels('');"><i class="bi bi-x-lg"></i></button>
+                        </div>
+                        <datalist id="brands_list">
+                            {% for brand in brands %}
+                            <option value="{{ brand }}"></option>
+                            {% endfor %}
+                        </datalist>
+                    </div>
+                    <div class="form-group">
+                        <label for="model">Model:</label>
+                        <select class="form-control" id="model" name="model" disabled>
+                            <option value="" disabled selected>-- Select model first --</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="ram_capacity">RAM (GB):</label>
+                        <select class="form-control" id="ram_capacity" name="ram_capacity" required>
+                            <option value="2">2 GB</option>
+                            <option value="3">3 GB</option>
+                            <option value="4">4 GB</option>
+                            <option value="6">6 GB</option>
+                            <option value="8" selected>8 GB</option>
+                            <option value="12">12 GB</option>
+                            <option value="16">16 GB</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="internal_memory">Storage (GB):</label>
+                        <select class="form-control" id="internal_memory" name="internal_memory" required>
+                            <option value="2">2 GB</option>
+                            <option value="4">4 GB</option>
+                            
+                            <option value="8">8 GB</option>
+                             <option value="16">16 GB</option>
+ 
+                            <option value="32">32 GB</option>
+                            <option value="64">64 GB</option>
+                            <option value="128" selected>128 GB</option>
+                            <option value="256">256 GB</option>
+                            <option value="512">512 GB</option>
+                            <option value="1024">1 TB</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="used_time">Used time (months):</label>
+                        <input type="number" class="form-control" id="used_time" name="used_time" 
+                               required min="1" max="60" step="1" value="1">
+                    </div>
+                    <div class="form-group">
+                        <label for="battery_health">Battery health (%): <i id="batteryIcon" class="bi bi-battery-half text-success" style="display:none"></i></label>
+                        <input type="number" class="form-control" id="battery_health" name="battery_health" 
+                               required min="0" max="100" value="100">
+                        <div id="batteryNote" class="small-note mt-1">Battery health is considered for Apple devices only.</div>
+                    </div>
+                </div>
+            </div>
+                    <div class="text-center mt-4">
+                <button type="submit" id="submitBtn" class="btn btn-primary btn-lg">
+                    <span id="btnText">Estimate Price</span>
+                    <span id="btnSpinner" class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                </button>
+            </div>
+        </form>
+        
+        {% if message %}
+        <div class="alert alert-warning mt-3">{{ message }}</div>
+        {% endif %}
+
+        {% if prediction is not none %}
+    <div id="predictionResult" class="prediction-result result-hidden">
+            <h3 class="mb-2">Estimated price</h3>
+            <div class="price">
+                NPR <span id="priceValue" data-target="{{ prediction | int }}">0</span>
+            </div>
+            {% if last_estimate %}
+            {# Determine display of brand/model: avoid repeating brand if model already contains it #}
+            {% set brand_display = (last_estimate.brand or '')|title %}
+            {% set model_display = (last_estimate.model or '') %}
+            {% set model_lower = model_display.lower() %}
+            {% if model_display and model_lower.startswith(brand_display.lower()) %}
+                {% set item_line = model_display %}
+            {% elif model_display %}
+                {% set item_line = brand_display + ' ' + model_display %}
+            {% else %}
+                {% set item_line = brand_display %}
+            {% endif %}
+            <div class="muted mt-1">for <strong>{{ item_line }}</strong></div>
+            {% endif %}
+            <div class="muted mt-2">This is an estimate. Actual resale value may vary.</div>
+
+            {% if last_estimate %}
+            <div class="mt-3 text-start">
+                <strong>Summary:</strong>
+                <div class="small-note mt-1">Rs. {{ "{:,}".format(last_estimate.price_npr) }} for <strong>Brand {{ item_line }}(Model)</strong></div>
+
+                <div class="d-flex align-items-center mt-2">
+                    <button id="detailsToggle" class="btn btn-sm btn-outline-primary me-2">Show details</button>
+                    <div class="small-note muted">Click to view full breakdown</div>
+                </div>
+
+                <div id="detailsBlock" class="small-note mt-2" style="display:none;">
+                    <ul class="mb-0" style="list-style:none; padding-left:0;">
+                        <li>RAM: {{ last_estimate.ram_capacity }}GB  <br>
+                            Storage: {{ last_estimate.internal_memory }}GB</li>
+                        <li>Used: {{ '%.2f' % last_estimate.used_time }} years ({{ last_estimate.used_months }} months)<br>
+                            Battery: {{ last_estimate.battery_health }}%</li>
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Data passed from Flask
+        const brandModels = {{ brand_models_json | safe }};
+        const brands = {{ brands | tojson | safe }};
+
+        // helper: check if typed brand exactly matches an available brand (case-insensitive)
+        function findBrandKey(input) {
+            if (!input) return '';
+            const lower = input.toString().toLowerCase().trim();
+            for (let b of brands) {
+                if (b && b.toString().toLowerCase() === lower) return b;
+            }
+            return '';
+        }
+
+        function populateModels(brand) {
+            const modelSelect = document.getElementById('model');
+            modelSelect.innerHTML = '';
+            // allow brand keys to be matched case-insensitively
+            const matched = findBrandKey(brand) || brand;
+            if (!matched || !brandModels[matched] || brandModels[matched].length === 0) {
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.text = '-- No models available --';
+                opt.disabled = true;
+                opt.selected = true;
+                modelSelect.appendChild(opt);
+                modelSelect.disabled = true;
+                return;
+            }
+            const defaultOpt = document.createElement('option');
+            defaultOpt.value = '';
+            defaultOpt.text = '-- Select a model --';
+            defaultOpt.disabled = true;
+            defaultOpt.selected = true;
+            modelSelect.appendChild(defaultOpt);
+            brandModels[matched].forEach(function(m) {
+                const opt = document.createElement('option');
+                opt.value = m;
+                opt.text = m;
+                modelSelect.appendChild(opt);
+            });
+            modelSelect.disabled = false;
+        }
+
+        // Enable/disable battery health input depending on brand (Apple only)
+        function updateBatteryRequirement(matchedBrand) {
+            const batteryInput = document.getElementById('battery_health');
+            const batteryIcon = document.getElementById('batteryIcon');
+            const batteryNote = document.getElementById('batteryNote');
+            const isApple = matchedBrand && matchedBrand.toString().toLowerCase() === 'apple';
+            if (isApple) {
+                batteryInput.disabled = false;
+                batteryInput.required = true;
+                batteryIcon.style.display = 'inline-block';
+                batteryNote.textContent = 'Battery health is required and will affect the estimate for Apple devices.';
+            } else {
+                batteryInput.disabled = true;
+                batteryInput.required = false;
+                batteryInput.value = 100;
+                batteryIcon.style.display = 'none';
+                batteryNote.textContent = 'Battery health is considered for Apple devices only; defaulting to 100% for other brands.';
+            }
+        }
+
+        // For the input+datalist we listen to 'input' so typing triggers model population
+        document.getElementById('brand_name').addEventListener('input', function() {
+            const val = this.value.trim();
+            populateModels(val);
+            // enable submit only when brand matches a known brand
+            const submitBtn = document.getElementById('submitBtn');
+            const valid = !!findBrandKey(val);
+            submitBtn.disabled = !valid;
+            // update battery requirement/visibility depending on matched brand
+            const matched = findBrandKey(val);
+            updateBatteryRequirement(matched);
+        });
+
+        // animate price if present
+        function animatePrice() {
+            const el = document.getElementById('priceValue');
+            if (!el) return;
+            const target = parseInt(el.getAttribute('data-target') || '0', 10);
+            let current = 0;
+            const step = Math.max(1, Math.floor(target / 60));
+            const formatter = new Intl.NumberFormat('en-US');
+            const id = setInterval(() => {
+                current += step;
+                if (current >= target) { current = target; clearInterval(id); }
+                el.textContent = formatter.format(current);
+            }, 12);
+        }
+
+        // show spinner on form submit
+        document.getElementById('estimatorForm').addEventListener('submit', function(){
+            document.getElementById('btnText').classList.add('opacity-50');
+            document.getElementById('btnSpinner').classList.remove('d-none');
+            document.getElementById('submitBtn').disabled = true;
+        });
+
+        // run animation on load if prediction exists, and set battery field according to any pre-filled brand
+        document.addEventListener('DOMContentLoaded', function(){
+            // Make prediction result visible if it exists
+            const predictionResult = document.getElementById('predictionResult');
+            if (predictionResult) {
+                predictionResult.classList.remove('result-hidden');
+                predictionResult.classList.add('result-visible');
+            }
+            animatePrice();
+            const initialBrand = document.getElementById('brand_name').value.trim();
+            const matched = findBrandKey(initialBrand);
+            // initialize submit button state
+            document.getElementById('submitBtn').disabled = !matched;
+            updateBatteryRequirement(matched);
+            // details toggle handler: show details when detailsToggle is clicked
+            const detailsToggle = document.getElementById('detailsToggle');
+            if (detailsToggle) {
+                const detailsBlock = document.getElementById('detailsBlock');
+                detailsToggle.addEventListener('click', function(){
+                    if (!detailsBlock) return;
+                    const isHidden = detailsBlock.style.display === 'none' || detailsBlock.style.display === '';
+                    detailsBlock.style.display = isHidden ? 'block' : 'none';
+                    detailsToggle.textContent = isHidden ? 'Hide details' : 'Show details';
+                });
+            }
+        });
+    </script>
+</body>
+</html>
